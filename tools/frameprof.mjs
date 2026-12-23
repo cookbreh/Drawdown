@@ -1,0 +1,20 @@
+// Processor time per frame during play, by module and by function. node tools/frameprof.mjs
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ channel: 'msedge', args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const cdp = await page.context().newCDPSession(page);
+await page.goto(`http://localhost:5188/${process.env.GAME_DIR || 'game'}/`); await page.waitForFunction(() => window.__ready, null, { timeout: 40000 });
+await page.waitForTimeout(700); await page.keyboard.press('Space');
+await page.evaluate(() => { const { sim } = window.__omc; const loop = () => { const s = sim.state; const c = s.candles.find((k) => k.id === s.player.candle);
+  if (s.phase === 'run' && s.player.grounded && c && s.player.x > c.x + c.w / 2 - 0.8) { sim.press(); setTimeout(() => sim.release(), 140); } window.__n = (window.__n || 0) + 1; requestAnimationFrame(loop); }; loop(); });
+await page.waitForTimeout(500);
+await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await page.evaluate(() => { window.__n = 0; }); await cdp.send('Profiler.start');
+await page.waitForTimeout(6000);
+const { profile } = await cdp.send('Profiler.stop'); const frames = await page.evaluate(() => window.__n); await browser.close();
+const nodes = new Map(profile.nodes.map((n) => [n.id, n])); const parent = new Map(); for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
+const file = (n) => n.callFrame.url.split('/').pop(); const label = (n) => `${n.callFrame.functionName || '(anon)'}@${file(n)}:${n.callFrame.lineNumber + 1}`;
+const self = new Map(); const mod = new Map(); const add = (m, k, v) => m.set(k, (m.get(k) || 0) + v); let busy = 0;
+profile.samples.forEach((id, i) => { const d = profile.timeDeltas[i] / 1000; const n = nodes.get(id); if (n.callFrame.functionName === '(idle)') return; busy += d; add(self, label(n), d);
+  let k = id; let own = ''; for (; k; k = parent.get(k)) { const f = file(nodes.get(k)); if (f.endsWith('.js') && !f.startsWith('three') && f !== 'main.js') { own = f; break; } if (f === 'main.js') { own = 'main/render'; break; } } add(mod, own || label(n), d); });
+const show = (m, k) => [...m].sort((a, b) => b[1] - a[1]).slice(0, k).map(([n, v]) => `${(v / frames).toFixed(2)} ${n}`).join('\n  ');
+console.log(`frames ${frames}, processor ms per frame ${(busy / frames).toFixed(2)}\nby module\n  ${show(mod, 14)}\nby function\n  ${show(self, 22)}`);
