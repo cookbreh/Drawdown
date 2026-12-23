@@ -4,9 +4,9 @@ Two small, silly 3D browser games about crypto candles. No build step: plain Jav
 
 ## You Are the Whale (`whale/`)
 
-[![Preview: tiny people crowd onto a giant green candle, then the whale crashes it](media/you-are-the-whale-preview.gif)](media/you-are-the-whale-trailer.mp4)
+[![Preview: tiny people crowd onto a giant green candle, then the whale crashes it](media/you-are-the-whale-preview.gif)](media/you-are-the-whale-trailer.mp4?raw=true)
 
-**[Watch the trailer with sound](media/you-are-the-whale-trailer.mp4)** (30 seconds). It shows a newer version than the code here.
+**[Download the trailer with sound](media/you-are-the-whale-trailer.mp4?raw=true)** (MP4, 30 seconds, 9 MB). It shows a newer version than the code here.
 
 You look through a whale's eye and hold a giant candle on a thread. Pull it up and tiny people climb on. Let go to shut your eyes when they look up. Dip to lure more. Flick down to drop them all, then buy something silly with the money.
 
